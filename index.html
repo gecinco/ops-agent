@@ -1,0 +1,41 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gabriel de Oliveira</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:880px;padding:28px 5%;font:16px/1.5 system-ui;background:#f6f5ef;color:#17372d}
+header,.row{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}header{border-bottom:1px solid #bac9bf;padding-bottom:20px}h1{font-size:clamp(38px,6vw,62px);letter-spacing:-.06em;margin:38px 0 0;line-height:1}p{margin:12px 0 22px}button,textarea{font:inherit;color:inherit;border:1px solid #b8c7bc;border-radius:8px;padding:10px;background:#fffefa}button{cursor:pointer;padding:7px 12px}button:hover{border-color:#164e38}textarea{width:100%;margin:14px 0}button:disabled{opacity:.5}#samples button{font-size:14px;margin:0 6px 6px 0}#go{color:#fff;background:#184636;padding:10px 22px}#result{margin:24px 0;background:#16392f;color:white;padding:22px;border-radius:12px}#result small{color:#cdf493}h2{font-size:21px;margin:6px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}details{padding:12px 0;border-top:1px solid #cad4c9}summary{cursor:pointer}small{font-size:14px}label{cursor:pointer}td,th{text-align:left;padding:8px;border-bottom:1px solid #ccd7cb}table{font-size:14px;width:100%;border-collapse:collapse}.scroll{overflow:auto}
+</style>
+<header><b>Gabriel de Oliveira</b><small>Projetos pessoais</small></header>
+<h1></h1><p id="lead"></p><div id="samples"></div>
+<form><textarea rows="2" aria-label="Pergunta" maxlength="600" required></textarea>
+<div class="row"><label><input id="live" type="checkbox"> Usar Ollama local <small id="model"></small></label><button id="go">Executar →</button></div></form>
+<p id="note"></p><section aria-live="polite" id="output"></section>
+<script>
+const $=s=>document.querySelector(s);
+function add(parent,tag,value){const e=document.createElement(tag);e.textContent=value;parent.append(e);return e}
+const input=$('textarea'),out=$('#output'),go=$('#go');
+function view(d){
+ out.replaceChildren();
+ const head=add(out,'div','');head.id='result';
+ add(head,'small',d.mode||'Erro');add(head,'h2',d.answer||d.error);
+ if(d.quote)add(head,'div',d.citation+' — “'+d.quote+'”');
+ if(d.comparison)for(const [k,v] of Object.entries(d.comparison)) add(head,'div',k+' · '+v.correct+'/'+v.total+' acertos · '+v.elapsed_ms+' ms');
+ for(const item of d.sources||[]){const a=add(out,'details','');add(a,'summary',item.source+' · BM25 '+item.bm25);add(a,'p',item.text);a.open=true}
+ for(const item of d.trace||[])add(out,'p',item.tool+' ('+item.order+') → '+item.result);
+ if(d.policy)add(out,'small',d.policy);
+ if(d.cases){
+ const div=add(out,'div','');div.className='scroll';const t=add(div,'table','');const h=add(t,'tr','');
+ for(const k of ['Chamado','Esperado','A','B'])add(h,'th',k);
+ for(const r of d.cases){const line=add(t,'tr','');for(const k of ['text','expected','A','B'])add(line,'td',r[k]+(k.length===1&&r[k]!==r.expected?' ✕':''))}
+ add(out,'pre',Array.isArray(d.prompts)?d.prompts.join('\n\n'):d.prompts)}
+}
+async function execute(e){
+ e?.preventDefault();go.disabled=true;out.textContent='Processando…';
+ try{const resp=await fetch('/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:input.value,live:$('#live').checked})});view(await resp.json())}
+ catch(err){out.textContent=String(err)}finally{go.disabled=false}
+}
+$('form').onsubmit=execute;
+fetch('/info').then(r=>r.json()).then(([name,subtitle,examples,model])=>{
+ document.title=name;$('h1').textContent=name;$('#lead').textContent=subtitle;$('#model').textContent='· '+model;
+ for(const s of examples)add($('#samples'),'button',s).onclick=()=>{input.value=s;input.focus()};
+ input.value=examples[0];$('#note').textContent='Por padrão, a demonstração roda sem LLM.'+(name==='Prompt Bench'?' Com Ollama, cada rodada faz 26 chamadas locais e pode demorar.':'');execute()
+})
+</script></html>
