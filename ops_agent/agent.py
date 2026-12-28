@@ -1,7 +1,7 @@
 """Read-only registration support agent. The simulator and LLM share the same tools."""
 import json
 import re
-from adapter import chat
+from .ollama import chat
 
 TITLE="Ops Agent"
 SUBTITLE="Investigue uma inscrição fictícia e acompanhe cada consulta."

@@ -1,6 +1,6 @@
 import unittest
 from unittest.mock import patch
-import project as p
+from ops_agent import agent as p
 
 
 def call(name):
@@ -24,10 +24,10 @@ class Agent(unittest.TestCase):
             p.execute("refund",{"order_id":"EV-101"},"EV-101")
 
     def test_model_loop(self):
-        with patch("project.chat",side_effect=[call("check_payment"),call("check_delivery"),{}]) as mock:
+        with patch("ops_agent.agent.chat",side_effect=[call("check_payment"),call("check_delivery"),{}]) as mock:
             self.assertEqual(len(p.run("EV-101",True)["trace"]),2)
             self.assertEqual(mock.call_count,3)
 
     def test_repeat(self):
-        with patch("project.chat",return_value=call("check_payment")):
+        with patch("ops_agent.agent.chat",return_value=call("check_payment")):
             self.assertIn("Revisão",p.run("EV-101",True)["answer"])

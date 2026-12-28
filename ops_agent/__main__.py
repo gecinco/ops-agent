@@ -1,10 +1,10 @@
-"""Single-user local demo server. Run python app.py and open the printed address."""
+"""Single-user local demo server. Run python -m ops_agent and open the printed address."""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import json
 import sys
-from adapter import MODEL
-from project import TITLE, SUBTITLE, EXAMPLES, run
+from .ollama import MODEL
+from .agent import TITLE, SUBTITLE, EXAMPLES, run
 
 PORT=int(sys.argv[1]) if len(sys.argv)>1 else 8040
 URL=f"http://127.0.0.1:{PORT}"
@@ -20,7 +20,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path=="/":
-            return self.reply(Path(__file__).with_name("index.html").read_text(encoding="utf-8-sig"),mime="text/html")
+            return self.reply((Path(__file__).parent / "web" / "index.html").read_text(encoding="utf-8-sig"),mime="text/html")
         if self.path=="/info":
             return self.reply(json.dumps([TITLE,SUBTITLE,EXAMPLES,MODEL]))
         self.send_error(404)
